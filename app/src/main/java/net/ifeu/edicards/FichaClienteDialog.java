@@ -1084,7 +1084,7 @@ public class FichaClienteDialog extends Activity {
 
 			// Línea 2: Fecha y total
 			SimpleDateFormat displayFormatter = new SimpleDateFormat("dd/MM/yyyy");
-			String fecha = displayFormatter.format(albaran.Fecha);
+			String fecha = albaran.Fecha != null ? displayFormatter.format(albaran.Fecha) : "--/--/----";
 			String totalStr = String.format("%.2f€", albaran.Total);
 			text2.setText(fecha + "  •  Total: " + totalStr);
 			text2.setTextSize(14);

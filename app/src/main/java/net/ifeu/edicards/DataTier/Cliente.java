@@ -1005,8 +1005,12 @@ public class Cliente extends Persistent implements IPersistable {
 			// Calcular fecha de hace 4 años
 			java.util.Calendar cal = java.util.Calendar.getInstance();
 			cal.add(java.util.Calendar.YEAR, -4);
+			// Historicos.Fecha se guarda como TEXT en formato MM/dd/yyyy (ver Historico.save()).
+			// Para comparar/ordenar hay que convertirla a yyyyMMdd; si no, SQLite compara
+			// alfabéticamente (mes primero) y filtra/ordena mal.
 			SimpleDateFormat formatter = new SimpleDateFormat("MM/dd/yyyy");
-			String fecha4AnosAtras = formatter.format(cal.getTime());
+			String fecha4AnosAtras = new SimpleDateFormat("yyyyMMdd").format(cal.getTime());
+			String fechaOrdenable = "(substr(Fecha, 7, 4) || substr(Fecha, 1, 2) || substr(Fecha, 4, 2))";
 
 			// Primero obtener el IdCliente
 			cursor = super.getDatabaseOperations().executeSentence(
@@ -1022,14 +1026,19 @@ public class Cliente extends Persistent implements IPersistable {
 				"SELECT * FROM " + ConstantsDatabase.TABLE_HISTORICOS + " " +
 				"WHERE IdCliente = " + idCliente + " " +
 				"AND NumeroAlbaran IS NOT NULL AND NumeroAlbaran != '' " +
-				"AND Fecha >= '" + fecha4AnosAtras + "' " +
-				"ORDER BY Fecha DESC");
+				"AND " + fechaOrdenable + " >= '" + fecha4AnosAtras + "' " +
+				"ORDER BY " + fechaOrdenable + " DESC, IdHistorico DESC");
 
 			if (cursor != null && cursor.moveToFirst()) {
 				do {
 					Historico historico = Factory.build(Historico.class, appConfig);
 					historico.IdHistorico = cursor.getLong(cursor.getColumnIndex("IdHistorico"));
-					historico.Fecha = formatter.parse(cursor.getString(cursor.getColumnIndex("Fecha")));
+					try {
+						historico.Fecha = formatter.parse(cursor.getString(cursor.getColumnIndex("Fecha")));
+					} catch (Exception exFecha) {
+						// Una fecha mal formada no debe impedir que se muestren el resto de albaranes
+						android.util.Log.w("Cliente", "Fecha no válida en histórico " + historico.IdHistorico + ": " + exFecha.getMessage());
+					}
 					historico.Serie = cursor.getString(cursor.getColumnIndex("Serie"));
 					historico.NumeroAlbaran = cursor.getString(cursor.getColumnIndex("NumeroAlbaran"));
 					historico.NombrePresentacion = cursor.getString(cursor.getColumnIndex("NombrePresentacion"));
