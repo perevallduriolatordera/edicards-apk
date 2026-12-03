@@ -203,6 +203,12 @@ public class MainMenuFragments extends Fragment implements OnTabChangeListener, 
 
 	}
 
+	@Override
+	public void onDestroy() {
+		if (_appConfig != null) _appConfig.getMediator().removeReceiver(this);
+		super.onDestroy();
+	}
+
 	private void assignToMediator(IMediator mediator, boolean force) {
 		_appConfig.getMediator().addReceiver(mediator, force);
 	}

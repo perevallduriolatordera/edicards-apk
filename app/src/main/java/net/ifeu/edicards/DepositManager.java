@@ -103,6 +103,8 @@ public class DepositManager extends Fragment implements  IMediator {
 	public void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
 		_appConfig = (AppConfig) this.getActivity().getApplicationContext();
+		// Si Android recrea la actividad, esta nueva instancia debe recibir los eventos
+		_appConfig.getMediator().addReceiver(this, false);
 	}
 
 	@Override
@@ -159,6 +161,7 @@ public class DepositManager extends Fragment implements  IMediator {
 
 	@Override
 	public void onDestroy() {
+		if (_appConfig != null) _appConfig.getMediator().removeReceiver(this);
 		super.onDestroy();
 		super.onDestroyView();
 		System.gc();

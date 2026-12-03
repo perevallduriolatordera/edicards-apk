@@ -79,6 +79,7 @@ public class StockManager extends Fragment implements IMediator {
 
 	@Override
 	public void onDestroy() {
+		if (_appConfig != null) _appConfig.getMediator().removeReceiver(this);
 		super.onDestroy();
 	}
 
