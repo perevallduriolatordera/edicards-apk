@@ -54,6 +54,12 @@ public class RutasViewerFragment extends Fragment {
 	private static final int DIAS_VISITA_ANTIGUA = 90;       // Naranja (3 meses)
 	// Más de 90 días = Rojo
 
+	// Tramos intermedios bien diferenciados (antes #FFB74D y #FF9800, que con transparencia se veían iguales):
+	// - Amarillo claro
+	// - Naranja oscuro
+	private static final int COLOR_VISITA_AMARILLO = 0xFFFFEB3B;
+	private static final int COLOR_VISITA_NARANJA_OSCURO = 0xFFEF6C00;
+
 	private AppConfig app;
 	private ListView listViewRutas;
 	private List<RutaGenerada> rutaActual;  // Lista original completa
@@ -1003,18 +1009,18 @@ public class RutasViewerFragment extends Fragment {
 
 			// Asignar color según el percentil:
 			// - Hasta 50%: Verde suave
-			// - Más del 50% hasta 65%: Naranja claro
+			// - Más del 50% hasta 65%: Amarillo claro
 			// - Más del 65% hasta 80%: Naranja oscuro
 			// - Más del 80%: Rojo
 			if (diasDesdeUltimaVisita <= cuartilQ1) {
 				// Hasta 50% - Verde suave
 				return 0xFF81C784; // Verde suave (#81C784)
 			} else if (diasDesdeUltimaVisita <= cuartilQ2) {
-				// Más del 50% hasta 65% - Naranja claro
-				return 0xFFFFB74D; // Naranja claro
+				// Más del 50% hasta 65% - Amarillo claro
+				return COLOR_VISITA_AMARILLO;
 			} else if (diasDesdeUltimaVisita <= cuartilQ3) {
 				// Más del 65% hasta 80% - Naranja oscuro
-				return 0xFFFF9800; // Naranja oscuro
+				return COLOR_VISITA_NARANJA_OSCURO;
 			} else {
 				// Más del 80% - Rojo
 				return 0xFFE53935; // Rojo (#E53935)
@@ -1296,6 +1302,7 @@ public class RutasViewerFragment extends Fragment {
 				// Cliente BASE: fondo blanco, sin información de visitas
 				convertView.setBackgroundColor(0xFFFFFFFF); // Blanco
 				holder.txtUltimaVisita.setText("BASE");
+				holder.txtUltimaVisita.setTextColor(0xFFFFFFFF);
 				holder.txtUltimaVisita.setBackgroundColor(0xFF9E9E9E); // Gris neutro
 				holder.txtUltimaVisita.setVisibility(android.view.View.VISIBLE);
 			} else {
@@ -1312,8 +1319,17 @@ public class RutasViewerFragment extends Fragment {
 				int diasDesdeVisita = infoVisita != null ? infoVisita.dias : -1;
 				int colorFondo = getColorPorCuartiles(diasDesdeVisita);
 
-				// Aplicar color de fondo con transparencia ligera para mantener legibilidad
-				convertView.setBackgroundColor((colorFondo & 0x00FFFFFF) | 0x40000000);  // 40% de opacidad
+				// Aplicar color de fondo con transparencia para mantener legibilidad.
+				// Amarillo y naranja usan opacidades distintas para que se distingan bien entre sí y del rojo.
+				int alphaFondo;
+				if (colorFondo == COLOR_VISITA_AMARILLO) {
+					alphaFondo = 0x4D000000;  // ~30%: amarillo claro
+				} else if (colorFondo == COLOR_VISITA_NARANJA_OSCURO) {
+					alphaFondo = 0x8C000000;  // ~55%: naranja oscuro
+				} else {
+					alphaFondo = 0x66000000;  // ~40%: resto de colores
+				}
+				convertView.setBackgroundColor((colorFondo & 0x00FFFFFF) | alphaFondo);
 
 				// Configurar etiqueta de última visita (días + fecha)
 				if (infoVisita != null) {
@@ -1337,10 +1353,13 @@ public class RutasViewerFragment extends Fragment {
 
 					holder.txtUltimaVisita.setText(textoVisita);
 					holder.txtUltimaVisita.setBackgroundColor(colorFondo); // Mismo color que el fondo
+					// Texto oscuro sobre amarillo para que se lea; blanco en el resto
+					holder.txtUltimaVisita.setTextColor(colorFondo == COLOR_VISITA_AMARILLO ? 0xFF212121 : 0xFFFFFFFF);
 					holder.txtUltimaVisita.setVisibility(android.view.View.VISIBLE);
 				} else {
 					// Nunca visitado
 					holder.txtUltimaVisita.setText("NUEVO");
+					holder.txtUltimaVisita.setTextColor(0xFFFFFFFF);
 					holder.txtUltimaVisita.setBackgroundColor(0xFFFF4444); // Rojo intenso
 					holder.txtUltimaVisita.setVisibility(android.view.View.VISIBLE);
 				}
