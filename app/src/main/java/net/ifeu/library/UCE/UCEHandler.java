@@ -7,6 +7,7 @@ import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Looper;
 import android.util.Log;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -51,6 +52,18 @@ import java.util.Locale;
 	        setUCEHandler(builder.context);
 	    }
 
+	    /** true si la excepción se ha producido dentro de la librería de la impresora Woosim. */
+	    private static boolean isFromWoosimSdk(Throwable throwable) {
+	        for (Throwable t = throwable; t != null; t = t.getCause()) {
+	            StackTraceElement[] stack = t.getStackTrace();
+	            if (stack != null && stack.length > 0 && stack[0].getClassName().startsWith("com.woosim.")) {
+	                return true;
+	            }
+	            if (t.getCause() == t) break;
+	        }
+	        return false;
+	    }
+
 	    private static void setUCEHandler(final Context context) {
 	        try {
 	            if (context != null) {
@@ -64,6 +77,15 @@ import java.util.Locale;
 	                    Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
 	                        @Override
 	                        public void uncaughtException(Thread thread, final Throwable throwable) {
+	                            // La librería de la impresora Woosim (woosimprinter_bt.jar) tiene un hilo
+	                            // propio que lee lo que envía la impresora. Si recibe un byte 0x02 sin
+	                            // datos detrás, calcula un tamaño -1 y lanza NegativeArraySizeException.
+	                            // No podemos corregir la librería: solo muere ese hilo, así que lo
+	                            // registramos y evitamos cerrar la app. La siguiente impresión reconecta.
+	                            if (thread != Looper.getMainLooper().getThread() && isFromWoosimSdk(throwable)) {
+	                                Log.e(TAG, "Error interno de la librería Woosim ignorado (hilo " + thread.getName() + ")", throwable);
+	                                return;
+	                            }
 	                            if (isUCEHEnabled) {
 	                            	if (throwable.toString().contains("@Custom"))
 	                            		return;
