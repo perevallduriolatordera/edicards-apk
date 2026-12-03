@@ -130,6 +130,25 @@ public class DepositManager extends Fragment implements  IMediator {
 
 	}
 
+	/**
+	 * Lee el porcentaje de descuento de un campo (o de su hint si está vacío).
+	 * Acepta coma o punto decimal ("0,00" / "0.00"), ya que el valor se muestra
+	 * con el formato local (coma). Devuelve null si el texto no es un número válido.
+	 */
+	private static Float parseDescuento(EditText textBox) {
+		String valor = textBox.getText().toString().trim();
+		if (valor.isEmpty() && textBox.getHint() != null)
+			valor = textBox.getHint().toString().trim();
+		if (valor.isEmpty())
+			return 0f;
+		try {
+			return Float.parseFloat(valor.replace(",", "."));
+		} catch (NumberFormatException e) {
+			android.util.Log.w("DepositManager", "Descuento no válido: '" + valor + "'");
+			return null;
+		}
+	}
+
 	private void setupHeaderToggle() {
 		try {
 			TextView btnToggle = getActivity().findViewById(R.id.btnToggleHeader);
@@ -422,21 +441,15 @@ public class DepositManager extends Fragment implements  IMediator {
 			if (!hasFocus) {
 
 				_lastTextBox = (TextBoxColor) view;
-				EditText textBox = (EditText) view;
-				float descuentoAplicar;
+				Float descuentoLeido = parseDescuento((EditText) view);
 
-				if (textBox.getText().toString().equals(ConstantsTypes.EMPTY_STRING))
-					descuentoAplicar = Float.parseFloat(((EditText) view).getHint().toString().replace(",", "."));
-				else
-					descuentoAplicar = Float.parseFloat(((EditText) view).getText().toString().replace(",", "."));
-
-				if (descuentoAplicar > 100) {
+				if (descuentoLeido == null || descuentoLeido > 100) {
 					_appConfig.getMessageBox().Show("Error", "El porcentage de descuento comercial es incorrecto",
 							view.getContext(), MessageBoxType.Error);
 				} else {
 
 					if (_deposito != null)
-						_deposito.DescuentoComercial = descuentoAplicar;
+						_deposito.DescuentoComercial = descuentoLeido;
 				}
 
 			} else {
@@ -497,20 +510,15 @@ public class DepositManager extends Fragment implements  IMediator {
 
 				_lastTextBox = (TextBoxColor) view;
 
-				EditText textBox = (EditText) view;
-				float descuento21;
+				Float descuento21 = parseDescuento((EditText) view);
 
-				if (textBox.getText().toString().equals(ConstantsTypes.EMPTY_STRING))
-					descuento21 = Float.parseFloat(((EditText) view).getHint().toString());
-				else
-					descuento21 = Float.parseFloat(((EditText) view).getText().toString());
-
-				if (descuento21 > 100) {
+				if (descuento21 == null || descuento21 > 100) {
 					_appConfig.getMessageBox().Show("Error", "El porcentage de descuento financiero es incorrecto",
 							view.getContext(), MessageBoxType.Error);
 				} else {
 
-					_deposito.DescuentoFinanciero = descuento21;
+					if (_deposito != null)
+						_deposito.DescuentoFinanciero = descuento21;
 				}
 			} else {
 				_lastTextBox = (TextBoxColor) view;
