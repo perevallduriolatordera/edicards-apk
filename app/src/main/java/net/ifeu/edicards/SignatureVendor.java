@@ -19,6 +19,7 @@ public class SignatureVendor extends Activity {
 	AppConfig _app;
 	Boolean _isSaved = false;
 	private String _guid; // GUID recibido del Intent
+	private boolean _cerrando = false; // Evita cerrar la operación dos veces por doble toque
 
 	@SuppressWarnings("deprecation")
 	@Override
@@ -55,6 +56,11 @@ public class SignatureVendor extends Activity {
 	}
 
 	public void OnClick(View v) {
+
+		// Un doble toque rápido enviaba EVENT_CLOSE_OPERATION dos veces: el primero cerraba la
+		// operación y vaciaba CurrentHistorico, y el segundo mostraba "No se encontró el histórico".
+		if (_cerrando) return;
+		_cerrando = true;
 
 		// Verificar que tenemos el GUID necesario
 		if (_guid == null) {

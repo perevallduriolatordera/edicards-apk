@@ -99,6 +99,8 @@ public class DepositManager extends Fragment implements  IMediator {
 	ArrayAdapter<LineaDeposito> _adapter;
 
 	private DepositoModalidad _modalidad;
+	// GUID de la última operación cerrada, para ignorar eventos de cierre duplicados
+	private static String _ultimoGuidCerrado = null;
 
 	public void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
@@ -2615,6 +2617,12 @@ if (createHeaderLayout) {
 
 			case "EventCloseOperation" : {
 
+				// Si esta operación ya se cerró (evento duplicado), no hacer nada
+				if (payload != null && payload.toString().equals(_ultimoGuidCerrado)) {
+					android.util.Log.w("DepositManager", "EventCloseOperation duplicado ignorado: " + payload);
+					return;
+				}
+
 				// Verificar que CurrentHistorico no sea null
 				if (_appConfig.getWorkingArea().CurrentHistorico == null) {
 					_appConfig.getMessageBox().Show("Cierre de operación",
@@ -2651,6 +2659,7 @@ if (createHeaderLayout) {
 					}
 				}
 
+				_ultimoGuidCerrado = payload.toString();
 				this.printDeposito(payload.toString());
 				closeOperation();
 				resetDepositData();
