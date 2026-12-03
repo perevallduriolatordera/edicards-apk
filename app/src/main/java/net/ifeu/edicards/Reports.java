@@ -1051,7 +1051,11 @@ public class Reports extends Fragment {
 
 	private void restoreEfectivo(DTODeposito deposito) throws Exception {
 
-		if (deposito.CantidadPagada > 0) {
+		// Deshacer exactamente lo que hizo DepositManager.updateEfectivo() al cerrar la operación
+		// (Efectivo += CantidadPagada). En un abono CantidadPagada es negativa (se devolvió dinero
+		// al cliente), así que también hay que revertirla: antes solo se revertían los importes
+		// positivos y, al anular un abono pagado en efectivo, la caja quedaba descuadrada.
+		if (deposito.CantidadPagada != 0) {
 			Efectivo efectivo = Factory.build(Efectivo.class, _appConfig);
 			efectivo.getEfectivo();
 			efectivo.Efectivo = efectivo.Efectivo - deposito.CantidadPagada;
