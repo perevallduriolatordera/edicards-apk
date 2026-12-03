@@ -1162,11 +1162,12 @@ public class ServiceWorker extends ServiceBase {
 								"No se pudo generar ruta - Google Maps API Key no configurada"
 							);
 						} else {
-							// Usar generateRouteAsync con callback
+							// Mismo método que el botón "Regenerar ruta" de la pantalla de rutas (por zonas)
 							final boolean[] routeGenerated = {false};
-							final Object lock = new Object();
+							final String[] routeError = {null};
+							final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
 
-							routeService.generateRouteAsync(app, ciudad.CiudadBase, new RouteGenerationCallback() {
+							routeService.generateRouteByZonesAsync(app, ciudad.CiudadBase, new RouteGenerationCallback() {
 								@Override
 								public void onProgress(String message) {
 									Log.d("ServiceWorker", "Generando ruta: " + message);
@@ -1176,32 +1177,37 @@ public class ServiceWorker extends ServiceBase {
 								public void onRouteGenerated() {
 									Log.i("ServiceWorker", "✓ Ruta generada exitosamente con Google Maps");
 									routeGenerated[0] = true;
-									synchronized (lock) {
-										lock.notifyAll();
-									}
+									latch.countDown();
 								}
 
 								@Override
 								public void onError(String errorMsg) {
 									Log.e("ServiceWorker", "✗ Error generando ruta: " + errorMsg);
-									synchronized (lock) {
-										lock.notifyAll();
-									}
+									routeError[0] = errorMsg;
+									latch.countDown();
 								}
 							});
 
-							// Esperar a que termine (máximo 5 minutos)
-							synchronized (lock) {
-								try {
-									lock.wait(300000); // 5 minutos
-								} catch (InterruptedException e) {
-									Thread.currentThread().interrupt();
-								}
+							// Esperar a que termine (máximo 5 minutos).
+							// CountDownLatch evita perder el aviso si el callback llega antes de empezar a esperar.
+							boolean terminado = false;
+							try {
+								terminado = latch.await(5, java.util.concurrent.TimeUnit.MINUTES);
+							} catch (InterruptedException e) {
+								Thread.currentThread().interrupt();
 							}
 
 							if (!routeGenerated[0]) {
+								String detalle;
+								if (!terminado) {
+									detalle = "Tiempo de espera agotado (5 min)";
+								} else if (routeError[0] != null && !routeError[0].isEmpty()) {
+									detalle = routeError[0];
+								} else {
+									detalle = "Error desconocido";
+								}
 								importResult.addErrorMessage(
-									"No se pudo generar ruta semanal - Timeout o error en Google Maps API"
+									"No se pudo generar ruta semanal - " + detalle
 								);
 							}
 						}
