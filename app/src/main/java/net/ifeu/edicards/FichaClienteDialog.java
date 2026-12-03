@@ -792,7 +792,7 @@ public class FichaClienteDialog extends Activity {
 		// Hacer el EditText más alto
 		LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
 			LinearLayout.LayoutParams.MATCH_PARENT,
-			400  // Altura en píxeles
+			(int) (getResources().getDisplayMetrics().heightPixels * 0.40)  // 40% de la altura de pantalla
 		);
 		input.setLayoutParams(params);
 		input.setPadding(20, 20, 20, 20);
@@ -868,7 +868,7 @@ public class FichaClienteDialog extends Activity {
 		// Hacer el EditText más alto
 		LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
 			LinearLayout.LayoutParams.MATCH_PARENT,
-			400  // Altura en píxeles
+			(int) (getResources().getDisplayMetrics().heightPixels * 0.40)  // 40% de la altura de pantalla
 		);
 		input.setLayoutParams(params);
 		input.setPadding(20, 20, 20, 20);
