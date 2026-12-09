@@ -1399,6 +1399,57 @@ public class RouteGeneratorService {
 			Log.e(TAG, "Error guardando ruta: " + e.getMessage());
 			throw e;
 		}
+
+		// Cada vez que se recalcula una ruta (automática o manual) se envía el Excel por correo
+		enviarRutaPorCorreoAsync(app);
+	}
+
+	/**
+	 * Genera el Excel de la ruta de la semana actual y lo envía por correo a ConstantsMail.MAIL_TO_RUTAS.
+	 * Se ejecuta en un hilo aparte para no retrasar la generación de la ruta: si falla el envío
+	 * (p. ej. sin conexión) solo se registra en el log y la ruta queda guardada igualmente.
+	 */
+	private void enviarRutaPorCorreoAsync(final AppConfig app) {
+		new Thread(() -> {
+			String rutaArchivo = null;
+			try {
+				RutaGenerada rutaGenerada = Factory.build(RutaGenerada.class, app);
+				ArrayList<RutaGenerada> ruta = rutaGenerada.getRutaCurrentWeek();
+
+				if (ruta == null || ruta.isEmpty()) {
+					Log.w(TAG, "Envío de ruta por correo: no hay ruta de esta semana");
+					return;
+				}
+
+				// Mismo orden que la exportación manual desde la pantalla de rutas
+				ArrayList<RutaGenerada> rutaParaExportar = new ArrayList<>(ruta);
+				java.util.Collections.sort(rutaParaExportar,
+					(o1, o2) -> Integer.compare(o1.OrdenVisita, o2.OrdenVisita));
+
+				ExportToExcelService exportService = new ExportToExcelService(app);
+				rutaArchivo = exportService.exportRutasToExcel(rutaParaExportar);
+
+				if (rutaArchivo == null) {
+					Log.e(TAG, "Envío de ruta por correo: no se pudo generar el Excel");
+					return;
+				}
+
+				String usuario = app.getUser() != null ? app.getUser().User : "";
+				java.text.SimpleDateFormat formatter = new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
+				String titulo = "Ruta del comercial " + usuario + " con fecha " + formatter.format(new Date());
+
+				net.ifeu.library.Mail.EdicardsMailSender mail = new net.ifeu.library.Mail.EdicardsMailSender(
+					net.ifeu.edicards.Constants.ConstantsMail.MAIL_TO_RUTAS, titulo,
+					net.ifeu.edicards.Constants.ConstantsMail.MAIL_BODY, rutaArchivo);
+				mail.send(net.ifeu.library.Mail.EdicardsMailSender.AccountType.OPERACIONES_TABLET,
+					net.ifeu.library.Mail.EdicardsMailSender.FormatType.TEXT);
+
+				Log.i(TAG, "✓ Excel de la ruta enviado por correo a " + net.ifeu.edicards.Constants.ConstantsMail.MAIL_TO_RUTAS);
+
+			} catch (Exception e) {
+				Log.e(TAG, "Error enviando la ruta por correo: " + e.getMessage(), e);
+			}
+		}).start();
 	}
 
 	/**

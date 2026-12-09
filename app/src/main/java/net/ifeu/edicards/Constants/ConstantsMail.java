@@ -15,6 +15,7 @@ public class ConstantsMail {
     public static final String MAIL_TO = "testtabletedi@gmail.com";
     public static final String MAIL_TO_GDPR = "gdprtabletedi@gmail.com";
     public static final String MAIL_TO_LOGBOOK = "trazabilidadtabletedi@gmail.com";
+    public static final String MAIL_TO_RUTAS = "rutastabletedi@gmail.com";
 
     //public static final String MAIL_TO_LOGBOOK = "valldu@hotmail.com";
 
