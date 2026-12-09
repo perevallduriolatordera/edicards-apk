@@ -166,7 +166,9 @@ public class GoogleFleetRoutingOptimizer {
 			if (responseCode != 200) {
 				Log.e(TAG, "❌ ERROR en Fleet Routing API: " + responseCode);
 				Log.e(TAG, "Response: " + responseBody.toString());
-				throw new Exception("Fleet Routing API error: " + responseCode);
+				String cuerpo = responseBody.toString();
+				if (cuerpo.length() > 300) cuerpo = cuerpo.substring(0, 300) + "...";
+				throw new Exception("Fleet Routing API error: " + responseCode + " - " + cuerpo);
 			}
 
 			Log.i(TAG, "✅ Respuesta recibida de Fleet Routing API");

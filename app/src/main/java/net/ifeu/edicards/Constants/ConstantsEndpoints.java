@@ -40,8 +40,8 @@ public class ConstantsEndpoints {
     // Guardada en base64 con formato JSON: {"org":"...","id":"...","h":"..."}
     // La estrategia de geocoding extrae automáticamente el campo "id"
     public static String ORS_API_KEY = null; // Se inicializa en AppConfig
-    public static final String ORS_GEOCODING_URL = "https://api.openrouteservice.org/geocode/search";
-    public static final String ORS_MATRIX_URL = "https://api.openrouteservice.org/v2/matrix/driving-car";
+    public static final String ORS_GEOCODING_URL = "https://api.heigit.org/pelias/v1/search"; // Antes api.openrouteservice.org/geocode/search (retirado 24/11/2026)
+    public static final String ORS_MATRIX_URL = "https://api.heigit.org/openrouteservice/v2/matrix/driving-car"; // Antes api.openrouteservice.org (retirado 24/11/2026)
 
     // Google Maps APIs
     // Inyectada desde local.properties en build.gradle

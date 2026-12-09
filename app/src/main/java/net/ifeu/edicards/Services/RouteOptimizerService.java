@@ -417,6 +417,14 @@ public class RouteOptimizerService {
                                 detailedError = "Error de conexión de red: " + errorMsg;
                             }
 
+                            // Añadir el texto de respuesta de ORS para saber el motivo real del error
+                            String cuerpo = error.getErrorBody();
+                            if (cuerpo != null && !cuerpo.trim().isEmpty()) {
+                                cuerpo = cuerpo.trim();
+                                if (cuerpo.length() > 300) cuerpo = cuerpo.substring(0, 300) + "...";
+                                detailedError += " - Respuesta: " + cuerpo;
+                            }
+
                             apiException = new Exception(detailedError);
                             Log.e(TAG, "ORS Matrix Error: " + detailedError);
                             if (error.getErrorBody() != null) {

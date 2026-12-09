@@ -141,7 +141,7 @@ public class UnifiedRouteOptimizer {
 
             if (ordenOptimizado == null || ordenOptimizado.isEmpty()) {
                 Log.w(TAG, "⚠ Google devolvió resultado vacío, intentando fallback a ORS");
-                return optimizeWithORS(clientes, baseLocation, null, clusterID);
+                return fallbackToORS(clientes, baseLocation, clusterID, "resultado vacío");
             }
 
             // Convertir orden optimizado a RutaClienteData
@@ -194,8 +194,35 @@ public class UnifiedRouteOptimizer {
         } catch (Exception e) {
             Log.e(TAG, "❌ Error con Google Maps: " + e.getMessage());
             Log.w(TAG, "→ Intentando fallback a OpenRouteService...");
-            return optimizeWithORS(clientes, baseLocation, null, clusterID);
+            return fallbackToORS(clientes, baseLocation, clusterID,
+                e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
         }
+    }
+
+    /**
+     * Fallback a ORS cuando Google falla. Si ORS tampoco da resultado, lanza una excepción
+     * con el motivo de ambos servicios para que llegue al diagnóstico que ve el usuario
+     * (antes se devolvía una lista vacía y el error real se perdía).
+     */
+    private ArrayList<RouteOptimizerService.RutaClienteData> fallbackToORS(
+            ArrayList<Cliente> clientes,
+            LatLng baseLocation,
+            int clusterID,
+            String motivoGoogle) throws Exception {
+
+        String motivoORS;
+        try {
+            ArrayList<RouteOptimizerService.RutaClienteData> result =
+                optimizeWithORS(clientes, baseLocation, null, clusterID);
+            if (result != null && !result.isEmpty()) {
+                return result;
+            }
+            motivoORS = "resultado vacío";
+        } catch (Exception e) {
+            motivoORS = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+        }
+
+        throw new Exception("Google Fleet Routing API: " + motivoGoogle + " | OpenRouteService: " + motivoORS);
     }
 
     /**
